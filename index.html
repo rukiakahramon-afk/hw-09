@@ -1,0 +1,413 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор — практика DOM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --page: #23261f;
+      --shell: #d6d3c8;
+      --shell-edge: #b5b2a6;
+      --key: #e8e5db;
+      --key-press: #d2cec2;
+      --key-dark: #3b3f34;
+      --olive: #6c7458;
+      --accent: #e8b511;
+      --lcd: #98a288;
+      --lcd-ink: #1e2117;
+      --ink: #1b1c18;
+      --ink-soft: #6a6c60;
+
+      --r-shell: 22px;
+      --r-key: 10px;
+      --gap: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background: var(--page);
+      background-image: radial-gradient(120% 90% at 50% 0%, #2f3329 0%, #1b1e18 100%);
+      color: var(--ink);
+      font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .workbench {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 24px;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    /* ---------- Корпус ---------- */
+    .calculator {
+      width: 320px;
+      flex: 0 0 auto;
+      background: var(--shell);
+      border-radius: var(--r-shell);
+      padding: 18px;
+      border: 1px solid var(--shell-edge);
+      box-shadow:
+        inset 0 1px 0 #fffdf6,
+        inset 0 -2px 0 var(--shell-edge),
+        0 24px 50px -20px rgba(0, 0, 0, 0.7);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 0 2px 14px;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .brand-mark {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* ---------- Дисплей ---------- */
+    .lcd {
+      background: var(--lcd);
+      border-radius: 8px;
+      padding: 12px 14px 14px;
+      margin-bottom: 18px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+      font-family: "Share Tech Mono", ui-monospace, monospace;
+      color: var(--lcd-ink);
+      overflow: hidden;
+    }
+
+    .lcd-expression {
+      min-height: 18px;
+      font-size: 14px;
+      text-align: right;
+      letter-spacing: 0.04em;
+      opacity: 0.65;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      direction: rtl;
+    }
+
+    .lcd-value {
+      position: relative;
+      height: 46px;
+    }
+
+    .lcd-ghost,
+    .lcd-result {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      font-size: 40px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .lcd-ghost {
+      opacity: 0.13;
+    }
+
+    .lcd-result {
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* ---------- Клавиатура ---------- */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--gap);
+    }
+
+    .key {
+      -webkit-appearance: none;
+      appearance: none;
+      font: inherit;
+      font-size: 19px;
+      font-weight: 500;
+      height: 52px;
+      border: 0;
+      border-radius: var(--r-key);
+      background: var(--key);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--shell-edge);
+      transition: transform 90ms ease, box-shadow 90ms ease, background 90ms ease;
+    }
+
+    .key:hover {
+      background: #f2efe6;
+    }
+
+    .key:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 var(--shell-edge);
+      background: var(--key-press);
+    }
+
+    .key:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .key-function {
+      background: var(--key-dark);
+      color: #ece9df;
+      box-shadow: 0 2px 0 #23261e;
+    }
+
+    .key-function:hover {
+      background: #474c3e;
+    }
+
+    .key-function:active {
+      background: #33372d;
+      box-shadow: 0 0 0 #23261e;
+    }
+
+    .key-operator {
+      background: var(--olive);
+      color: #f4f2e8;
+      box-shadow: 0 2px 0 #4f563f;
+      font-size: 21px;
+    }
+
+    .key-operator:hover {
+      background: #7a8364;
+    }
+
+    .key-operator:active {
+      background: #626a50;
+      box-shadow: 0 0 0 #4f563f;
+    }
+
+    .key-equals {
+      background: var(--accent);
+      color: #2b2306;
+      border-radius: 50%;
+      font-size: 22px;
+      box-shadow: 0 2px 0 #b28a06;
+    }
+
+    .key-equals:hover {
+      background: #f4c322;
+    }
+
+    .key-equals:active {
+      background: #d5a70c;
+      box-shadow: 0 0 0 #b28a06;
+    }
+
+    /* ---------- История ---------- */
+    .history {
+      flex: 1 1 240px;
+      min-width: 240px;
+      max-width: 320px;
+      background: rgba(214, 211, 200, 0.06);
+      border: 1px solid rgba(214, 211, 200, 0.16);
+      border-radius: 16px;
+      padding: 16px 18px 18px;
+      color: #d6d3c8;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .history-title {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .history-clear {
+      -webkit-appearance: none;
+      appearance: none;
+      font: inherit;
+      font-size: 12px;
+      color: #d6d3c8;
+      background: none;
+      border: 1px solid rgba(214, 211, 200, 0.3);
+      border-radius: 999px;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+
+    .history-clear:hover {
+      background: rgba(214, 211, 200, 0.12);
+    }
+
+    .history-clear:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    /* Образец строки истории — удали его, когда начнёшь создавать <li> из JS */
+    .history-item {
+      font-family: "Share Tech Mono", ui-monospace, monospace;
+      font-size: 15px;
+      text-align: right;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    .history-item span {
+      display: block;
+      font-size: 12px;
+      opacity: 0.55;
+    }
+
+    .history-empty {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      opacity: 0.6;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .key {
+        transition: none;
+      }
+
+      .key:active {
+        transform: none;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .workbench {
+        max-width: 360px;
+      }
+
+      .calculator {
+        width: 100%;
+      }
+
+      .history {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="workbench">
+    <section class="calculator" id="calculator" aria-label="Калькулятор">
+
+      <div class="brand">
+        <span class="brand-mark">DOM-1</span>
+        <span>практика</span>
+      </div>
+
+      <div class="lcd">
+        <div class="lcd-expression" id="expression"></div>
+        <div class="lcd-value">
+          <span class="lcd-ghost" aria-hidden="true">88888888</span>
+          <output class="lcd-result" id="result" aria-live="polite">0</output>
+        </div>
+      </div>
+
+      <div class="keypad" id="keypad">
+        <button type="button" class="key key-function" data-action="clear" aria-label="Сброс">AC</button>
+        <button type="button" class="key key-function" data-action="delete" aria-label="Удалить символ">⌫</button>
+        <button type="button" class="key key-function" data-action="percent" data-value="%"
+          aria-label="Процент">%</button>
+        <button type="button" class="key key-operator" data-action="operator" data-value="/"
+          aria-label="Разделить">÷</button>
+
+        <button type="button" class="key" data-action="digit" data-value="7">7</button>
+        <button type="button" class="key" data-action="digit" data-value="8">8</button>
+        <button type="button" class="key" data-action="digit" data-value="9">9</button>
+        <button type="button" class="key key-operator" data-action="operator" data-value="*"
+          aria-label="Умножить">×</button>
+
+        <button type="button" class="key" data-action="digit" data-value="4">4</button>
+        <button type="button" class="key" data-action="digit" data-value="5">5</button>
+        <button type="button" class="key" data-action="digit" data-value="6">6</button>
+        <button type="button" class="key key-operator" data-action="operator" data-value="-"
+          aria-label="Вычесть">−</button>
+
+        <button type="button" class="key" data-action="digit" data-value="1">1</button>
+        <button type="button" class="key" data-action="digit" data-value="2">2</button>
+        <button type="button" class="key" data-action="digit" data-value="3">3</button>
+        <button type="button" class="key key-operator" data-action="operator" data-value="+"
+          aria-label="Сложить">+</button>
+
+        <button type="button" class="key" data-action="digit" data-value="0">0</button>
+        <button type="button" class="key" data-action="decimal" data-value="." aria-label="Запятая">,</button>
+        <button type="button" class="key key-equals" data-action="equals" aria-label="Равно">=</button>
+      </div>
+    </section>
+
+
+  </main>
+
+
+
+  <script src="./script.js"></script>
+
+</body>
+
+</html>
